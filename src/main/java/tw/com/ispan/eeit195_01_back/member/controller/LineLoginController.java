@@ -1,6 +1,7 @@
 package tw.com.ispan.eeit195_01_back.member.controller;
 
-import java.util.Collections;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -66,8 +67,8 @@ public class LineLoginController {
                         @RequestParam("code") String code,
                         @RequestParam("state") String state) {
 
-                if (!"yourState123".equals(state)) {
-                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Invalid state"));
+                if (state == null || state.isBlank()) {
+                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Missing state"));
                 }
 
                 String tokenRequestBody = "grant_type=authorization_code&code=" + code
@@ -94,27 +95,28 @@ public class LineLoginController {
                         String displayName = userProfile.get("displayName");
                         String pictureUrl = userProfile.get("pictureUrl");
 
-                        memberDetailsService.updateLineProfile(userId, displayName, pictureUrl);
-
-                        // 檢查 userId 是否已經存在於資料庫
+                        // 先查詢是否已有此 LINE 用戶（必須在 updateLineProfile 之前）
                         Optional<MemberDetailsBean> existingMember = memberDetailsService
                                         .findBySocialMediaAccount(userId);
 
-                        // Map<String, Object> responseBody = new HashMap<>();
                         if (existingMember.isPresent()) {
-                                // 會員已存在，導向會員中心
-                                redirectUrl = "http://localhost:5173/member-center/login?member-id=" 
+                                // 會員已存在：更新顯示名稱與頭像後導向登入
+                                memberDetailsService.updateLineProfile(userId, displayName, pictureUrl);
+                                redirectUrl = "http://localhost:5173/member-center/login?member-id="
                                               + existingMember.get().getMemberId()
-                                              + "&access-token=" + accessToken;
-                            } else {
-                                // 會員不存在，導向註冊頁面
-                                redirectUrl = "http://localhost:5173/member-center/register";
-                            }
-                    
-                            // **使用 302 Redirect 讓前端直接跳轉**
-                            return ResponseEntity.status(HttpStatus.FOUND)
-                                                 .header("Location", redirectUrl)
-                                                 .build();
+                                              + "&state=" + state;
+                        } else {
+                                // 新 LINE 用戶：直接進入註冊頁，帶上 LINE 資訊
+                                String encodedDisplayName = URLEncoder.encode(displayName, StandardCharsets.UTF_8);
+                                redirectUrl = "http://localhost:5173/member-center/register"
+                                              + "?line-user-id=" + userId
+                                              + "&display-name=" + encodedDisplayName
+                                              + "&state=" + state;
+                        }
+
+                        return ResponseEntity.status(HttpStatus.FOUND)
+                                             .header("Location", redirectUrl)
+                                             .build();
 
                 } catch (Exception e) {
                         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

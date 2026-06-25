@@ -1,5 +1,6 @@
 package tw.com.ispan.eeit195_01_back.member.bean;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import jakarta.persistence.*;
@@ -19,7 +20,7 @@ public class ReviewLikeBean {
 
     @ManyToOne
     @JoinColumn(name = "review_id", nullable = false)
-    
+    @JsonBackReference(value = "review-likes")
     private ReviewBean review; // 關聯到 `ReviewBean`
 
     @ManyToOne

@@ -196,12 +196,16 @@ public class MemberController {
         member.setUpdatedAt(LocalDateTime.now());
         memberService.saveMember(member);
 
+        // 產生 JWT 供後續步驟使用（如 submitDetails）
+        String token = jwtService.generateToken(member.getMemberId());
+
         // 回應成功訊息
         response.put("status", "success");
         response.put("message", "Registration complete and member verified");
-        response.put("memberId", member.getMemberId()); // 回傳 memberId
+        response.put("memberId", member.getMemberId());
+        response.put("token", token);
 
-        return ResponseEntity.ok(response); // 回傳完成註冊的成功訊息
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")

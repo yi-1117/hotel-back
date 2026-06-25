@@ -87,39 +87,23 @@ public class MemberDetailsService {
         return memberDetailsRepository.save(details);
     }
 
-    // 更新社交媒體帳號
+    // 更新已存在會員的 LINE 顯示名稱與頭像（不建立新會員）
     public void updateLineProfile(String userId, String displayName, String pictureUrl) {
-        System.out.println("更新 LINE Profile：userId=" + userId + ", displayName=" + displayName);
+        memberDetailsRepository.findBySocialMediaAccount(userId).ifPresent(memberDetails -> {
+            memberDetails.setFullName(displayName);
+            memberDetails.setProfilePicture(pictureUrl);
+            memberDetails.setUpdatedAt(LocalDateTime.now());
+            memberDetailsRepository.save(memberDetails);
+        });
+    }
 
-        // 查找會員詳細資料
-        MemberDetailsBean memberDetails = memberDetailsRepository.findBySocialMediaAccount(userId).orElse(null);
-
-        // 檢查是否存在 `MemberDetailsBean`，但 `member_id` 是空的
-        if (memberDetails != null && memberDetails.getMemberBean() != null) {
-            System.out.println("會員已存在，memberId=" + memberDetails.getMemberBean().getMemberId());
-            return; // 直接返回，不要錯誤更新
-        }
-
-        System.out.println("會員不存在，應該進入註冊頁");
-
-        // 創建新的會員
-        MemberBean newMember = new MemberBean();
-        newMember.setIsVerified(true);
-        newMember.setStatus(MemberStatus.ACTIVE);
-        newMember.setCreatedAt(LocalDateTime.now());
-        newMember.setUpdatedAt(LocalDateTime.now());
-
-        newMember = memberRepository.saveAndFlush(newMember);
-
-        // 創建 `MemberDetailsBean`
-        MemberDetailsBean newMemberDetails = new MemberDetailsBean();
-        newMemberDetails.setMemberBean(newMember);
-        newMemberDetails.setSocialMediaAccount(userId);
-        newMemberDetails.setFullName(displayName);
-        newMemberDetails.setProfilePicture(pictureUrl);
-        newMemberDetails.setUpdatedAt(LocalDateTime.now());
-
-        memberDetailsRepository.saveAndFlush(newMemberDetails);
+    // 將 LINE userId 綁定到指定會員
+    public void bindLineToMember(Integer memberId, String lineUserId) {
+        MemberDetailsBean memberDetails = memberDetailsRepository.findByMemberId(memberId)
+                .orElseThrow(() -> new IllegalArgumentException("找不到會員 ID: " + memberId));
+        memberDetails.setSocialMediaAccount(lineUserId);
+        memberDetails.setUpdatedAt(LocalDateTime.now());
+        memberDetailsRepository.save(memberDetails);
     }
 
     public Optional<MemberDetailsBean> findBySocialMediaAccount(String socialMediaAccount) {

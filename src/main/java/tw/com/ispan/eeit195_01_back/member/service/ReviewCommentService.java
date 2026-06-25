@@ -1,13 +1,16 @@
 package tw.com.ispan.eeit195_01_back.member.service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import tw.com.ispan.eeit195_01_back.member.bean.MemberBean;
 import tw.com.ispan.eeit195_01_back.member.bean.ReviewBean;
 import tw.com.ispan.eeit195_01_back.member.bean.ReviewCommentBean;
+import tw.com.ispan.eeit195_01_back.member.dto.RootCommentDto;
 import tw.com.ispan.eeit195_01_back.member.repository.ReviewCommentRepository;
 
 @Service
@@ -16,8 +19,10 @@ public class ReviewCommentService {
     @Autowired
     private ReviewCommentRepository reviewCommentRepository;
 
-    // 新增留言（僅能回覆根留言）
-    public ReviewCommentBean addComment(Integer reviewId, Integer memberId, String content, Integer parentCommentId) {
+    // 新增留言或回覆（replyToMemberId 為 @mention 對象，可為 null）
+    public ReviewCommentBean addComment(Integer reviewId, Integer memberId, String content,
+            Integer parentCommentId, Integer replyToMemberId) {
+
         ReviewCommentBean comment = new ReviewCommentBean();
         comment.setReview(new ReviewBean());
         comment.getReview().setReviewId(reviewId);
@@ -25,16 +30,21 @@ public class ReviewCommentService {
         comment.getMember().setMemberId(memberId);
         comment.setContent(content);
 
-        // 僅允許回覆根留言
         if (parentCommentId != null) {
             ReviewCommentBean parent = reviewCommentRepository.findById(parentCommentId)
                     .orElseThrow(() -> new RuntimeException("根留言不存在"));
 
-            // 判斷是否為根留言（parentComment 必須為 null）
             if (parent.getParentComment() != null) {
                 throw new RuntimeException("只允許回覆根留言");
             }
             comment.setParentComment(parent);
+        }
+
+        // 記錄 @mention 對象（回覆別人的回覆時使用）
+        if (replyToMemberId != null) {
+            MemberBean replyTo = new MemberBean();
+            replyTo.setMemberId(replyToMemberId);
+            comment.setReplyToMember(replyTo);
         }
 
         return reviewCommentRepository.save(comment);
@@ -43,16 +53,26 @@ public class ReviewCommentService {
     // 根據 commentId 查詢對應的 reviewId
     public Integer getReviewIdByCommentId(Integer commentId) {
         ReviewCommentBean parentComment = reviewCommentRepository.findById(commentId)
-            .orElseThrow(() -> new IllegalArgumentException("找不到父留言"));
+                .orElseThrow(() -> new IllegalArgumentException("找不到父留言"));
         return parentComment.getReview().getReviewId();
     }
 
-    // 取得評論底下的所有留言（不包含子留言）
+    // 取得評論底下的根留言（不含回覆，僅用於舊 API 相容）
     public List<ReviewCommentBean> getReviewComments(Integer reviewId) {
         return reviewCommentRepository.findByReviewReviewIdAndParentCommentIsNull(reviewId);
     }
 
-    // 取得某則留言的所有回覆（根留言）
+    // 取得根留言 + 每則根留言的回覆，回傳 DTO（主要 API）
+    @Transactional(readOnly = true)
+    public List<RootCommentDto> getCommentsWithReplies(Integer reviewId) {
+        List<ReviewCommentBean> roots = reviewCommentRepository
+                .findByReviewReviewIdAndParentCommentIsNull(reviewId);
+        return roots.stream()
+                .map(RootCommentDto::new)
+                .collect(Collectors.toList());
+    }
+
+    // 取得某則留言的所有回覆
     public List<ReviewCommentBean> getReplies(Integer commentId) {
         return reviewCommentRepository.findByParentCommentCommentId(commentId);
     }
@@ -65,28 +85,11 @@ public class ReviewCommentService {
     }
 
     private List<ReviewCommentBean> buildThread(ReviewCommentBean comment) {
-        List<ReviewCommentBean> replies = reviewCommentRepository.findByParentCommentCommentId(comment.getCommentId());
+        List<ReviewCommentBean> replies = reviewCommentRepository
+                .findByParentCommentCommentId(comment.getCommentId());
         for (ReviewCommentBean reply : replies) {
-            reply.setReplies(buildThread(reply)); // 遞迴取得子留言
+            reply.setReplies(buildThread(reply));
         }
         return replies;
-    }
-
-    public List<ReviewCommentBean> getFlatCommentList(Integer reviewId) {
-        List<ReviewCommentBean> allComments = reviewCommentRepository.findByReviewReviewIdAndParentCommentIsNull(reviewId);
-    
-        // 設定為平坦結構
-        allComments.forEach(comment -> {
-            comment.setReplies(null); // 解除巢狀結構
-    
-            // 避免無窮遞迴
-            if (comment.getReview() != null) {
-                comment.getReview().setReviewComments(null); // 改為 Comments
-            }
-    
-            comment.getReview().getMember().setPassword(null); // 不回傳敏感資料
-        });
-    
-        return allComments;
     }
 }

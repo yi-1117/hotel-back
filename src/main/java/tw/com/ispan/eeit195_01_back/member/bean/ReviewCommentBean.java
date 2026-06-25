@@ -35,7 +35,7 @@ public class ReviewCommentBean {
 
     @ManyToOne
     @JoinColumn(name = "review_id", nullable = false)
-    @JsonIgnoreProperties({ "replies", "review" })
+    @JsonIgnoreProperties({"reviewComments", "likes"})
     private ReviewBean review;
 
     @ManyToOne
@@ -53,6 +53,12 @@ public class ReviewCommentBean {
     @JoinColumn(name = "parent_comment_id")
     @JsonBackReference // 防止遞迴
     private ReviewCommentBean parentComment;
+
+    // FB 模型：回覆別人的回覆仍掛在根留言下，此欄位記錄「你在 @ 誰」
+    @ManyToOne
+    @JoinColumn(name = "reply_to_member_id")
+    @JsonIgnoreProperties("reviewComment")
+    private MemberBean replyToMember;
 
     @OneToMany(mappedBy = "parentComment", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonManagedReference // 確保只序列化 replies

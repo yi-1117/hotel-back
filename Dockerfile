@@ -1,14 +1,14 @@
-# 使用 OpenJDK 17 作為基底映像
-FROM openjdk:17-jdk-slim
-
-# 設定工作目錄
+# Stage 1: Build
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
+COPY pom.xml .
+RUN mvn dependency:resolve -q
+COPY src ./src
+RUN mvn package -DskipTests -q
 
-# 複製 Spring Boot JAR 檔到容器內
-COPY target/eeit195_01_back-0.0.1-SNAPSHOT.jar app.jar
-
-# 設定容器啟動時執行的指令
-CMD ["java", "-jar", "app.jar"]
-
-# Expose 8080 port
+# Stage 2: Runtime
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+COPY --from=build /app/target/eeit195_01_back-0.0.1-SNAPSHOT.jar app.jar
 EXPOSE 8080
+CMD ["java", "-jar", "app.jar"]

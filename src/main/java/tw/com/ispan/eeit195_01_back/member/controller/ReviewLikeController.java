@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 
 import tw.com.ispan.eeit195_01_back.member.service.ReviewLikeService;
 
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/review-likes")
 public class ReviewLikeController {

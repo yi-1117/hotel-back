@@ -4,10 +4,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tw.com.ispan.eeit195_01_back.member.bean.ReviewCommentBean;
+import tw.com.ispan.eeit195_01_back.member.dto.RootCommentDto;
 import tw.com.ispan.eeit195_01_back.member.service.ReviewCommentService;
 
 import java.util.List;
 
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/review-comments")
 public class ReviewCommentController {
@@ -20,9 +22,13 @@ public class ReviewCommentController {
     public ResponseEntity<?> addComment(@RequestBody ReviewCommentBean comment) {
         Integer reviewId = comment.getReview().getReviewId();
         Integer memberId = comment.getMember().getMemberId();
-        Integer parentCommentId = comment.getParentComment() != null ? comment.getParentComment().getCommentId() : null;
+        Integer parentCommentId = comment.getParentComment() != null
+                ? comment.getParentComment().getCommentId()
+                : null;
+        Integer replyToMemberId = comment.getReplyToMember() != null
+                ? comment.getReplyToMember().getMemberId()
+                : null;
 
-        // 如果有 parentCommentId，需要先檢查 parentComment 的 reviewId
         if (parentCommentId != null) {
             Integer parentReviewId = reviewCommentService.getReviewIdByCommentId(parentCommentId);
             if (!reviewId.equals(parentReviewId)) {
@@ -30,37 +36,32 @@ public class ReviewCommentController {
             }
         }
 
-        // 驗證通過，執行新增邏輯
-        ReviewCommentBean result = reviewCommentService.addComment(reviewId, memberId, comment.getContent(),
-                parentCommentId);
+        ReviewCommentBean result = reviewCommentService.addComment(
+                reviewId, memberId, comment.getContent(), parentCommentId, replyToMemberId);
         return ResponseEntity.ok(result);
     }
 
-    // 取得某條評論的留言（不包含子留言）
+    // 主要 API：取得根留言 + 每則根留言的回覆（FB 模型），回傳 DTO
+    @GetMapping("/with-replies/{reviewId}")
+    public ResponseEntity<List<RootCommentDto>> getCommentsWithReplies(@PathVariable Integer reviewId) {
+        return ResponseEntity.ok(reviewCommentService.getCommentsWithReplies(reviewId));
+    }
+
+    // 取得某條評論的根留言（舊 API，僅根留言）
     @GetMapping("/review/{reviewId}")
     public ResponseEntity<List<ReviewCommentBean>> getReviewComments(@PathVariable Integer reviewId) {
-        List<ReviewCommentBean> comments = reviewCommentService.getReviewComments(reviewId);
-        return ResponseEntity.ok(comments);
+        return ResponseEntity.ok(reviewCommentService.getReviewComments(reviewId));
     }
 
     // 取得某則留言的所有回覆
     @GetMapping("/replies/{commentId}")
     public ResponseEntity<List<ReviewCommentBean>> getReplies(@PathVariable Integer commentId) {
-        List<ReviewCommentBean> replies = reviewCommentService.getReplies(commentId);
-        return ResponseEntity.ok(replies);
+        return ResponseEntity.ok(reviewCommentService.getReplies(commentId));
     }
 
     // 取得某留言的所有回覆（包含巢狀結構）
     @GetMapping("/thread/{commentId}")
     public ResponseEntity<List<ReviewCommentBean>> getCommentThread(@PathVariable Integer commentId) {
-        List<ReviewCommentBean> thread = reviewCommentService.getCommentThread(commentId);
-        return ResponseEntity.ok(thread);
+        return ResponseEntity.ok(reviewCommentService.getCommentThread(commentId));
     }
-
-    @GetMapping("/flat/{reviewId}")
-    public ResponseEntity<List<ReviewCommentBean>> getFlatCommentList(@PathVariable Integer reviewId) {
-        List<ReviewCommentBean> comments = reviewCommentService.getFlatCommentList(reviewId);
-        return ResponseEntity.ok(comments);
-    }
-
 }
