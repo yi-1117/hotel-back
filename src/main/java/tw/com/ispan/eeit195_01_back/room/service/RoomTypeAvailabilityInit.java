@@ -18,9 +18,11 @@ public class RoomTypeAvailabilityInit {
 
     @PostConstruct
     public void init() {
-//        System.err.println("依照現有房型開始匯入 2025 年空房資料");
-        roomTypeAvailabilityService.initializeMSSQL(LocalDate.of(2025, 1, 1),
-                LocalDate.of(2025, 12, 31));
+        int year = LocalDate.now().getYear();
+        roomTypeAvailabilityService.initializeMSSQL(
+            LocalDate.of(year, 1, 1),
+            LocalDate.of(year + 1, 12, 31) // 涵蓋今年和明年
+        );
         roomTypeAvailabilityService.initializeRedis();
     }
 }

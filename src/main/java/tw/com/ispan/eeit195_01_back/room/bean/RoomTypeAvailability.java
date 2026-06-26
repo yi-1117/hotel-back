@@ -15,7 +15,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "room_availibility")
+@Table(name = "room_availability")
 
 public class RoomTypeAvailability {
     @Id
