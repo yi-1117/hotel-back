@@ -62,7 +62,7 @@ public class EmployeePasswordResetService {
         epasswordResetRepository.save(resetRequest);
 
         // 發送重設密碼郵件
-        String resetUrl = "http://192.168.23.148:8080/employee/password/reset?token=" + resetToken;
+        String resetUrl = "http://192.168.23.148:8080/api/employee/password/reset?token=" + resetToken;
         emailService.sendPasswordResetEmail(employee.getEmail(), resetUrl, resetToken);
 
         return resetRequest;

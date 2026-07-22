@@ -1,7 +1,9 @@
 package tw.com.ispan.eeit195_01_back.room.service;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,6 +13,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -18,8 +23,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import tw.com.ispan.eeit195_01_back.member.bean.MemberBean;
-import tw.com.ispan.eeit195_01_back.member.repository.MemberDetailsRepository;
+import tw.com.ispan.eeit195_01_back.member.bean.MemberDetailsBean;
 import tw.com.ispan.eeit195_01_back.member.repository.MemberRepository;
+import tw.com.ispan.eeit195_01_back.member.service.LineMessagingService;
+import tw.com.ispan.eeit195_01_back.member.service.MemberDetailsService;
 import tw.com.ispan.eeit195_01_back.room.bean.RoomOrder;
 import tw.com.ispan.eeit195_01_back.room.bean.RoomType;
 import tw.com.ispan.eeit195_01_back.room.bean.RoomTypeOrder;
@@ -33,6 +40,9 @@ import tw.com.ispan.eeit195_01_back.room.repository.RoomTypeRepository;
 @Service
 @Transactional
 public class RoomOrderService {
+
+    private static final Logger logger = LoggerFactory.getLogger(RoomOrderService.class);
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -40,22 +50,32 @@ public class RoomOrderService {
     private final RoomOrderRepository roomOrderRepository;
     private final RoomTypeOrderRepository roomTypeOrderRepository;
     private final MemberRepository memberRepository;
+    private final MemberDetailsService memberDetailsService;
     private final RoomTypeOrderService roomTypeOrderService;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final LineMessagingService lineMessagingService;
+
+    // LINE 伺服器要主動連進來抓 hero 圖片，不能填 localhost；開發階段共用
+    // 跟 ECPay ReturnURL 一樣的 ngrok 公開網址（見 application.properties）。
+    @Value("${app.public-base-url}")
+    private String publicBaseUrl;
 
     public RoomOrderService(RoomTypeRepository roomTypeRepository,
             RoomOrderRepository roomOrderRepository,
             RoomTypeOrderRepository roomTypeOrderRepository,
             MemberRepository memberRepository,
-            MemberDetailsRepository memberDetailsRepository,
+            MemberDetailsService memberDetailsService,
             RoomTypeOrderService roomTypeOrderService,
-            RedisTemplate<String, Object> redisTemplate) {
+            RedisTemplate<String, Object> redisTemplate,
+            LineMessagingService lineMessagingService) {
         this.roomOrderRepository = roomOrderRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.roomTypeOrderRepository = roomTypeOrderRepository;
         this.roomTypeOrderService = roomTypeOrderService;
         this.redisTemplate = redisTemplate;
         this.memberRepository = memberRepository;
+        this.memberDetailsService = memberDetailsService;
+        this.lineMessagingService = lineMessagingService;
     }
 
     public Optional<RoomOrder> createRoomOrder(RoomOrder roomOrder) {
@@ -241,6 +261,86 @@ public class RoomOrderService {
                 .build();
 
         roomOrderRepository.save(roomOrder);
+        notifyBookingConfirmed(roomOrder);
+    }
+
+    // 訂房成功後透過 LINE 推播通知會員，僅在會員已綁定 LINE 帳號時發送；
+    // 找不到綁定或推播失敗都只記 log，不能讓已經付款成功的訂單因為通知失敗而報錯。
+    private void notifyBookingConfirmed(RoomOrder roomOrder) {
+        MemberBean member = roomOrder.getMember();
+        if (member == null) {
+            return;
+        }
+
+        Optional<MemberDetailsBean> detailsOpt = memberDetailsService.getMemberDetailsByMemberId(member.getMemberId());
+        String lineUserId = detailsOpt.map(MemberDetailsBean::getSocialMediaAccount).orElse(null);
+        if (lineUserId == null || lineUserId.isEmpty()) {
+            return;
+        }
+        if (roomOrder.getRoomTypeOrders() == null || roomOrder.getRoomTypeOrders().isEmpty()) {
+            logger.warn("訂單 {} 沒有房型資料，略過 LINE 通知", roomOrder.getRoomOrderId());
+            return;
+        }
+
+        try {
+            lineMessagingService.pushFlex(
+                    lineUserId,
+                    "訂房成功：訂單 " + roomOrder.getRoomOrderId(),
+                    buildBookingConfirmationBubble(roomOrder));
+        } catch (IOException e) {
+            logger.error("訂房成功的 LINE 通知發送失敗，roomOrderId={}", roomOrder.getRoomOrderId(), e);
+        }
+    }
+
+    private static final DateTimeFormatter BOOKING_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm");
+
+    private Map<String, Object> buildBookingConfirmationBubble(RoomOrder roomOrder) {
+        RoomTypeOrder firstRoomTypeOrder = roomOrder.getRoomTypeOrders().iterator().next();
+        RoomType roomType = firstRoomTypeOrder.getRoomType();
+        // RoomTypeImageService 存圖時固定用「roomTypeId_序號」當 id，第一張圖就是 "_0"
+        String heroImageUrl = publicBaseUrl + "/api/room-type-image/" + roomType.getRoomTypeId() + "_0";
+
+        return Map.of(
+                "type", "bubble",
+                "hero", Map.of(
+                        "type", "image",
+                        "url", heroImageUrl,
+                        "size", "full",
+                        "aspectRatio", "20:13",
+                        "aspectMode", "cover"),
+                "body", Map.of(
+                        "type", "box",
+                        "layout", "vertical",
+                        "contents", List.of(
+                                Map.of("type", "text", "text", "訂房成功",
+                                        "weight", "bold", "size", "xl", "color", "#1DB446"),
+                                Map.of("type", "text", "text", "訂單編號 " + roomOrder.getRoomOrderId(),
+                                        "size", "sm", "color", "#999999", "margin", "sm"),
+                                Map.of("type", "separator", "margin", "md"),
+                                Map.of("type", "box", "layout", "vertical", "margin", "md", "spacing", "sm",
+                                        "contents", List.of(
+                                                bookingInfoRow("房型", roomType.getRoomTypeName()),
+                                                bookingInfoRow("入住", roomOrder.getStartingTime().format(BOOKING_TIME_FORMAT)),
+                                                bookingInfoRow("退房", roomOrder.getLeavingTime().format(BOOKING_TIME_FORMAT)),
+                                                bookingInfoRow("金額", "NT$ " + Math.round(roomOrder.getTotalPayment())))))),
+                "footer", Map.of(
+                        "type", "box",
+                        "layout", "vertical",
+                        "contents", List.of(Map.of(
+                                "type", "button", "style", "primary", "color", "#1DB446",
+                                "action", Map.of(
+                                        "type", "uri",
+                                        "label", "查看訂單",
+                                        "uri", "http://192.168.23.148:5173/order-history")))));
+    }
+
+    private Map<String, Object> bookingInfoRow(String label, String value) {
+        return Map.of(
+                "type", "box",
+                "layout", "baseline",
+                "contents", List.of(
+                        Map.of("type", "text", "text", label, "size", "sm", "color", "#999999", "flex", 2),
+                        Map.of("type", "text", "text", value, "size", "sm", "flex", 5)));
     }
 
     public RoomOrderDTO updateOrder(RoomOrderDTO roomOrderDTO) {

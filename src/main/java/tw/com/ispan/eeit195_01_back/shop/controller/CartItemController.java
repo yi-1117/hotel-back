@@ -7,7 +7,6 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +23,6 @@ import tw.com.ispan.eeit195_01_back.shop.repositiory.ProductRepository;
 import tw.com.ispan.eeit195_01_back.shop.repositiory.ShoppingCartRepository;
 import tw.com.ispan.eeit195_01_back.shop.service.CartItemService;
 
-@CrossOrigin
 @RestController
 @RequestMapping("/api/cart-item")
 public class CartItemController {

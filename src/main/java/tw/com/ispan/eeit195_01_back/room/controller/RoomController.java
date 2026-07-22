@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +25,6 @@ import tw.com.ispan.eeit195_01_back.room.service.RoomTypeAvailabilityService;
 
 @RestController
 @RequestMapping("/api/room")
-@CrossOrigin
 public class RoomController {
 
     private final RoomService roomService;

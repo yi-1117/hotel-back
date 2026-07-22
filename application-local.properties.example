@@ -1,0 +1,11 @@
+# 複製這份檔案為 application-local.properties（同一層目錄），填入真實值。
+# application-local.properties 已加進 .gitignore，不會被 git 追蹤/推上 GitHub。
+DB_PASSWORD=
+MAIL_PASSWORD=
+LINE_CLIENT_ID=
+LINE_CLIENT_SECRET=
+LINE_MESSAGING_CHANNEL_ID=
+LINE_MESSAGING_CHANNEL_SECRET=
+LINE_MESSAGING_CHANNEL_TOKEN=
+LINE_MESSAGING_WEBHOOK_URL=
+JWT_SECRET=

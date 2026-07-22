@@ -9,7 +9,6 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +25,6 @@ import tw.com.ispan.eeit195_01_back.room.service.RoomTypeImageService;
 
 @RestController
 @RequestMapping("/api/room-type-image")
-@CrossOrigin
 public class RoomTypeImageController {
 
     private RoomTypeImageService roomTypeImageService;
@@ -84,7 +82,7 @@ public class RoomTypeImageController {
                 message.put("errorFile", "檔案數量 " + files.length + " 錯誤");
                 return ResponseEntity.badRequest().body(message);
             }
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < files.length; i++) {
                 roomTypeImageService.saveImage(files[i], roomTypeId, i);
                 System.out.println("房型id: " + roomTypeId);
                 System.out.println("位置: " + i);

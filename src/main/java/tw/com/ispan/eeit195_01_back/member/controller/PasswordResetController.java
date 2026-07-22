@@ -5,7 +5,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
 
-import tw.com.ispan.eeit195_01_back.member.bean.PasswordResetBean;
 import tw.com.ispan.eeit195_01_back.member.service.PasswordResetService;
 
 import java.util.Map;
@@ -13,7 +12,6 @@ import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/members")
-@CrossOrigin
 public class PasswordResetController {
 
     @Autowired
@@ -29,11 +27,13 @@ public class PasswordResetController {
     public ResponseEntity<Map<String, String>> requestPasswordReset(@RequestParam Integer memberId) {
         Map<String, String> response = new HashMap<>();
         try {
-            // 發送重設請求
-            PasswordResetBean resetRequest = passwordResetService.requestPasswordReset(memberId);
+            // 發送重設請求（回傳值只在寄信/建立 token 這些副作用裡用到，這裡不需要它的內容）
+            passwordResetService.requestPasswordReset(memberId);
             response.put("status", "success");
             response.put("message", "Password reset request sent successfully.");
-            response.put("resetToken", resetRequest.getResetToken()); // 傳送 resetToken 供前端使用
+            // 修復：resetToken 不再放進 API 回應。前端 ForgetPassword.vue 本來就沒有
+            // 讀取這個欄位（只顯示「請檢查信箱」），拿掉不影響任何現有功能，
+            // 但擋掉了「不用真的收到信、只要知道 memberId 就能拿到 reset token」這個漏洞。
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             response.put("status", "error");

@@ -71,6 +71,15 @@
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 
+		<!-- 只拿密碼雜湊工具（BCryptPasswordEncoder），不是完整的
+		     spring-boot-starter-security，不會引入 Spring Security 的
+		     驗證/授權框架、也不會像我們之前拿掉的 @CrossOrigin 那樣
+		     需要額外設定，單純多一個工具類別可以用。 -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.hibernate.validator</groupId>
 			<artifactId>hibernate-validator</artifactId>

@@ -1,5 +1,6 @@
 package tw.com.ispan.eeit195_01_back.member.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.FileSystemResource;
@@ -13,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import tw.com.ispan.eeit195_01_back.member.bean.MemberBean;
 import tw.com.ispan.eeit195_01_back.member.bean.MemberDetailsBean;
-import tw.com.ispan.eeit195_01_back.member.service.JwtService;
 import tw.com.ispan.eeit195_01_back.member.service.MemberDetailsService;
 import tw.com.ispan.eeit195_01_back.member.service.MemberService;
 
@@ -25,7 +25,6 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/members")
-@CrossOrigin
 @Slf4j
 public class MemberDetailsController {
 
@@ -33,12 +32,8 @@ public class MemberDetailsController {
     private MemberService memberService;
 
     @Autowired
-    private JwtService jwtService;
-
-    @Autowired
     private MemberDetailsService memberDetailsService;
 
-    // 建立錯誤回應
     private ResponseEntity<Map<String, String>> createErrorResponse(String message, HttpStatus status) {
         Map<String, String> response = new HashMap<>();
         response.put("status", "error");
@@ -46,7 +41,8 @@ public class MemberDetailsController {
         return ResponseEntity.status(status).body(response);
     }
 
-    // 根據會員 ID 查詢會員詳細資料
+    // 刻意不驗證 token：登入頁在拿到 memberId 後、token 存好前就會呼叫這支抓自己的資料，
+    // 因此設計成公開查詢。副作用是任何人帶任意 memberId 都能查到別人的詳細資料。
     @GetMapping("/details/{memberId}")
     public ResponseEntity<?> getMemberDetails(@PathVariable Integer memberId) {
         Optional<MemberDetailsBean> memberDetails = memberDetailsService.getMemberDetailsByMemberId(memberId);
@@ -58,7 +54,6 @@ public class MemberDetailsController {
         }
     }
 
-    // 查詢所有會員詳細資料（支援分頁功能）
     @GetMapping("/details")
     public ResponseEntity<?> getAllMemberDetails(
             @RequestParam(defaultValue = "0") int page,
@@ -83,22 +78,17 @@ public class MemberDetailsController {
         }
     }
 
-    // 新增或更新會員詳細資料
     @PostMapping("/details/{memberId}")
     public ResponseEntity<Map<String, Object>> createOrUpdateDetails(
             @PathVariable Integer memberId,
             @RequestBody MemberDetailsBean details,
-            @RequestHeader("Authorization") String authHeader) {
+            HttpServletRequest request) {
 
         Map<String, Object> response = new HashMap<>();
 
         try {
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                throw new IllegalArgumentException("Missing or invalid Authorization header");
-            }
-
-            String token = authHeader.substring(7);
-            Integer tokenMemberId = jwtService.validateTokenAndGetMemberId(token);
+            // Authorization header 已由 JwtAuthFilter 統一驗證，memberId 存於 request attribute
+            Integer tokenMemberId = (Integer) request.getAttribute("memberId");
 
             if (!tokenMemberId.equals(memberId)) {
                 throw new IllegalArgumentException("You can only modify your own details");
@@ -125,7 +115,8 @@ public class MemberDetailsController {
         }
     }
 
-    // 刪除會員詳細資料
+    // ⚠ 技術債：跟上面的 POST 是同一份資料，卻沒有套用 JwtAuthFilter 的驗證，
+    // 任何人帶任意 memberId 都能刪除別人的詳細資料。之後補防護時這支也要一併納入。
     @DeleteMapping("/details/{memberId}")
     public ResponseEntity<Map<String, String>> deleteMemberDetails(@PathVariable Integer memberId) {
         Map<String, String> response = new HashMap<>();
@@ -141,13 +132,13 @@ public class MemberDetailsController {
         }
     }
 
-    // 上傳並更新會員頭像
     private boolean isValidImageType(MultipartFile file) {
         String[] allowedTypes = { "image/jpeg", "image/png", "image/gif" };
         String contentType = file.getContentType();
         return Arrays.asList(allowedTypes).contains(contentType);
     }
 
+    // ⚠ 同樣沒有套用 JwtAuthFilter，任何人帶任意 memberId 都能覆蓋別人的頭像。
     @PostMapping("/upload-profile-picture/{memberId}")
     public ResponseEntity<Map<String, String>> uploadAndUpdateProfilePicture(
             @PathVariable Integer memberId,

@@ -1,5 +1,9 @@
 HELP.md
 target/
+logs/
+
+### 本機密鑰設定，內含真實帳密/金鑰，絕對不能進版控 ###
+application-local.properties
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

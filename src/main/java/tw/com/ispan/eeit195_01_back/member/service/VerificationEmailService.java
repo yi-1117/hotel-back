@@ -67,6 +67,10 @@ public class VerificationEmailService {
             throw new RuntimeException("This email is already verified.");
         }
 
+        // 下面兩段限流檢查目前停用，程式碼裡沒有留下停用原因。停用的直接後果是
+        // 使用者可以無限次觸發寄送驗證碼（寄信成本、濫用風險）。啟用前要先確認
+        // 當初關掉是不是為了方便開發時測試，不要假設它原本就該是關的。
+
         // 檢查會員最近是否已經發送過驗證郵件
         // LocalDateTime oneHourAgo = LocalDateTime.now().minusHours(1);
         // List<VerificationEmailBean> recentVerifications = verificationEmailRepository

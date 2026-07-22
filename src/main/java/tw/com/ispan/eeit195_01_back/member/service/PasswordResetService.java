@@ -3,6 +3,7 @@ package tw.com.ispan.eeit195_01_back.member.service;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import tw.com.ispan.eeit195_01_back.member.bean.MemberBean;
@@ -17,13 +18,16 @@ public class PasswordResetService {
     private final PasswordResetRepository passwordResetRepository;
     private final MemberRepository memberRepository;
     private final EmailService emailService;
+    private final PasswordEncoder passwordEncoder;
 
     public PasswordResetService(PasswordResetRepository passwordResetRepository,
             MemberRepository memberRepository,
-            EmailService emailService) {
+            EmailService emailService,
+            PasswordEncoder passwordEncoder) {
         this.passwordResetRepository = passwordResetRepository;
         this.memberRepository = memberRepository;
         this.emailService = emailService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // 發送密碼重設請求
@@ -88,9 +92,9 @@ public class PasswordResetService {
             throw new RuntimeException("This reset token has already been used.");
         }
 
-        // 更新會員密碼
+        // 更新會員密碼：跟其他設密碼的地方一致，一律存雜湊值
         MemberBean member = resetRequest.getMemberBean();
-        member.setPassword(newPassword);
+        member.setPassword(passwordEncoder.encode(newPassword));
 
         // 標記 Token 為已使用
         resetRequest.setIsUsed(true);

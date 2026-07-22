@@ -25,7 +25,8 @@ public class RoomTypeImage {
     @Id
     @Column(name = "room_type_image")
     private String roomTypeImageId;
-    @Column(name = "room_image", columnDefinition = "image")
+    // image 型別已被 SQL Server 標記為過時，改用官方建議的 varbinary(max)
+    @Column(name = "room_image", columnDefinition = "varbinary(max)")
     private byte[] image;
 
     @ManyToOne(fetch = FetchType.EAGER)

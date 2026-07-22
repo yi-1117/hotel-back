@@ -7,7 +7,6 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,8 +22,7 @@ import tw.com.ispan.eeit195_01_back.points.service.PointsService;
 import tw.com.ispan.eeit195_01_back.room.bean.RoomOrder;
 
 @RestController
-@RequestMapping("/points")
-@CrossOrigin
+@RequestMapping("/api/points")
 public class PointsController {
     @Autowired
     private PointsService pointsService;

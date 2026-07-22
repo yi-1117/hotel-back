@@ -5,7 +5,6 @@ import java.util.Optional; // 如果使用了 Optional 也需要這個
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 import tw.com.ispan.eeit195_01_back.shop.bean.ProductCategory; // 假設有 ProductCategoryBean 類別
 import tw.com.ispan.eeit195_01_back.shop.service.ProductCategoryService; // 假設有 ProductCategoryService 類別
 
-@CrossOrigin
 @RestController
 @RequestMapping("/api/product-categories")
 public class ProductCategoryController {

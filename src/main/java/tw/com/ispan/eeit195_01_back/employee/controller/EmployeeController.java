@@ -14,7 +14,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,8 +33,7 @@ import tw.com.ispan.eeit195_01_back.employee.repository.EmployeeRepository;
 import tw.com.ispan.eeit195_01_back.employee.service.EmployeeService;
 
 @RestController
-@RequestMapping("/employee")
-@CrossOrigin
+@RequestMapping("/api/employee")
 @Slf4j
 public class EmployeeController {
     @Autowired

@@ -1,6 +1,8 @@
 package tw.com.ispan.eeit195_01_back.member.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tw.com.ispan.eeit195_01_back.member.bean.ReviewCommentBean;
@@ -9,7 +11,6 @@ import tw.com.ispan.eeit195_01_back.member.service.ReviewCommentService;
 
 import java.util.List;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/review-comments")
 public class ReviewCommentController {
@@ -17,11 +18,17 @@ public class ReviewCommentController {
     @Autowired
     private ReviewCommentService reviewCommentService;
 
-    // 新增留言或回覆
+    // Authorization header 已由 JwtAuthFilter 驗證，這裡比對 token 裡的真實身份
+    // 跟 request body 宣稱的 memberId 是否一致，防止用別人的身份留言。
     @PostMapping("/add")
-    public ResponseEntity<?> addComment(@RequestBody ReviewCommentBean comment) {
-        Integer reviewId = comment.getReview().getReviewId();
+    public ResponseEntity<?> addComment(@RequestBody ReviewCommentBean comment, HttpServletRequest request) {
+        Integer tokenMemberId = (Integer) request.getAttribute("memberId");
         Integer memberId = comment.getMember().getMemberId();
+        if (!tokenMemberId.equals(memberId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("只能用自己的身份留言");
+        }
+
+        Integer reviewId = comment.getReview().getReviewId();
         Integer parentCommentId = comment.getParentComment() != null
                 ? comment.getParentComment().getCommentId()
                 : null;

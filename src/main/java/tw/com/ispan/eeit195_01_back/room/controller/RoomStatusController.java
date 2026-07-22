@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -21,7 +20,6 @@ import tw.com.ispan.eeit195_01_back.room.service.RoomStatusService;
 
 @RestController
 @RequestMapping("/api/room-status")
-@CrossOrigin
 public class RoomStatusController {
     private final RoomStatusService roomStatusService;
     private final RoomService roomService;

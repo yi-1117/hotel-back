@@ -14,7 +14,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,7 +28,6 @@ import tw.com.ispan.eeit195_01_back.member.service.MemberDetailsService;
 
 @RestController
 @RequestMapping("/api/line-login")
-@CrossOrigin(origins = "http://localhost:5173") // 允許來自前端的請求
 public class LineLoginController {
 
         @Value("${line.client.id}")
@@ -49,6 +47,9 @@ public class LineLoginController {
         @Autowired
         private MemberDetailsService memberDetailsService; // 注入 MemberDetailsService
 
+        // 這支導向 LINE 授權頁的方法已停用：改由前端組好授權網址、直接用
+        // window.location.href 跳轉（見 Register.vue 產生 state 的地方），
+        // 後端只留 callback 接收授權結果。保留在這裡是為了記錄舊做法，可以刪除。
         // 用戶點擊登入後重定向到 LINE 授權頁面
         // @GetMapping("/line-login")
         // public void login(HttpServletResponse response) throws Exception {

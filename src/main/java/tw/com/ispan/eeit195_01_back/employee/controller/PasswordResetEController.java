@@ -5,7 +5,6 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,8 +18,7 @@ import tw.com.ispan.eeit195_01_back.employee.service.EmployeePasswordResetServic
 import tw.com.ispan.eeit195_01_back.employee.service.EmployeeService;
 
 @RestController
-@RequestMapping("/employee")
-@CrossOrigin
+@RequestMapping("/api/employee")
 public class PasswordResetEController {
     // JavaDoc 是 Java 官方的註解格式，用來 自動產生 API 文件，讓開發者更容易理解程式碼。
     // 這些標註（如 @param, @return）不是普通註解，而是 JavaDoc 特有的標記，通常寫在 /** ... */ 這種註解區塊內。
